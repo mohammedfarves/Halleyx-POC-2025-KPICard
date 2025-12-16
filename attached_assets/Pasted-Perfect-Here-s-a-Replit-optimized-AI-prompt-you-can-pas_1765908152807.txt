@@ -1,0 +1,233 @@
+Perfect 👍
+Here’s a **Replit-optimized AI prompt** you can paste **directly into Replit AI / Replit Agent** to generate your **Custom Dashboard Builder web app**.
+
+This is written exactly how Replit understands tasks best: **step-by-step + file-oriented**.
+
+---
+
+## 🚀 REPLIT AI PROMPT — Custom Dashboard Builder Web App
+
+**You are:**
+A **Senior Full-Stack Developer** building a production-ready web application.
+
+**Objective:**
+Create a **responsive Custom Dashboard Builder** that allows users to configure dashboards using draggable widgets (Charts, Tables, KPI Cards) powered by **Customer Order data**.
+
+---
+
+## 🧱 Tech Stack (MANDATORY)
+
+* Frontend: **React + Vite**
+* Styling: **Tailwind CSS**
+* Drag & Drop Grid: **react-grid-layout**
+* Charts: **Recharts**
+* Backend: **Node.js + Express**
+* Database: **MySQL**
+* Date Handling: **dayjs**
+* Validation: **zod**
+* State: React Context API
+
+---
+
+## 📁 Project Structure (MUST FOLLOW)
+
+```
+/client
+  /src
+    /components
+    /pages
+    /widgets
+    /context
+    /services
+    /utils
+/server
+  /routes
+  /controllers
+  /models
+  /db
+```
+
+---
+
+## 🖥️ Frontend Requirements
+
+### 1️⃣ Dashboard Page
+
+* Show empty state when no widgets exist
+* “Configure Dashboard” button
+* Date filter dropdown:
+
+  * All time
+  * Today
+  * Last 7 Days
+  * Last 30 Days
+  * Last 90 Days
+* Render widgets dynamically from saved layout JSON
+
+---
+
+### 2️⃣ Dashboard Configuration Page
+
+* **Left Sidebar:** Widget list
+
+  * Bar Chart
+  * Line Chart
+  * Area Chart
+  * Scatter Plot
+  * Pie Chart
+  * Table
+  * KPI Card
+* **Canvas Area:**
+
+  * 12-column grid (desktop)
+  * Drag & drop only inside canvas
+  * Show placeholder while dragging
+* **Widget Actions (hover):**
+
+  * Settings → open right panel
+  * Delete → confirmation modal
+* **Save Configuration** → persist to DB
+
+---
+
+### 3️⃣ Responsive Grid Rules
+
+* Desktop: **12 columns**
+* Tablet: **8 columns**
+* Mobile: **4 columns**
+* Widgets auto-wrap and stack properly
+
+---
+
+## 📊 Widget Configuration Logic
+
+### KPI Card
+
+* Select metric from Customer Orders
+* Aggregation:
+
+  * Sum / Average / Count
+* Number / Currency format
+* Decimal precision
+* Width & height controls
+
+---
+
+### Charts (Bar, Line, Area, Scatter)
+
+* X-Axis & Y-Axis selection
+* HEX color picker
+* Toggle data labels
+* Bind data dynamically from orders
+
+---
+
+### Pie Chart
+
+* Category selection
+* Show / hide legend
+* Percentage calculation
+
+---
+
+### Table Widget
+
+* Column multi-select
+* Sort (ASC / DESC)
+* Pagination (5,10,15)
+* Multiple filters
+* Font size control
+* Header background color
+
+---
+
+## 🧾 Customer Order Module
+
+* Create Order modal with validation
+* Fields:
+
+  * Customer details
+  * Product, Quantity, Unit Price
+  * Auto calculate Total Amount
+  * Status & Created By
+* CRUD operations
+* Table view with Edit / Delete
+
+---
+
+## 🔌 Backend Requirements
+
+### APIs
+
+* `POST /orders`
+* `GET /orders`
+* `PUT /orders/:id`
+* `DELETE /orders/:id`
+* `POST /dashboard/save`
+* `GET /dashboard/load`
+
+### Rules
+
+* Store dashboard layout as JSON
+* Apply date filtering at API level
+* Perform aggregation in backend when possible
+
+---
+
+## 🗄️ Database Schema (Create SQL)
+
+* customers
+* orders
+* dashboard_layouts
+* widgets
+
+---
+
+## 🎨 UX Rules
+
+* Clean enterprise UI
+* Disable invalid options dynamically
+* Toast notifications
+* Smooth drag animations
+* Meaningful empty states
+
+---
+
+## 🚫 Do NOT
+
+* Do not hardcode widget data
+* Do not skip validation
+* Do not ignore responsive grid rules
+
+---
+
+## ✅ Final Output Needed
+
+* Working frontend + backend
+* MySQL schema
+* Sample seed data
+* README with setup steps
+* Clear comments in code
+
+---
+
+### 🧠 IMPORTANT
+
+Build incrementally:
+
+1. Backend + DB
+2. Orders CRUD
+3. Dashboard layout save/load
+4. Widgets rendering
+5. Responsive behavior
+
+---
+
+If you want, I can now:
+
+* 🔹 Break this into **multiple Replit AI tasks (Task 1, Task 2…)**
+* 🔹 Create a **one-click Replit README**
+* 🔹 Simplify this for **college mini-project**
+* 🔹 Convert this into **MERN (MongoDB)**
+
+Just say which one 👍
