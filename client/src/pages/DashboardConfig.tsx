@@ -6,13 +6,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Save, BarChart3, LineChart, AreaChart, PieChart, Table2, Hash, Settings, Trash2, ScatterChart } from "lucide-react";
 import { GridLayout, useContainerWidth, type LayoutItem } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { nanoid } from "@/lib/utils";
+import {
+  Sheet,
+  SheetTrigger,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+
 
 const WIDGET_TYPES = [
   { type: "bar", label: "Bar Chart", icon: BarChart3 },
@@ -116,8 +123,8 @@ export default function DashboardConfig() {
   }));
 
   return (
-    <div className="flex h-screen">
-      <div className="w-64 border-r bg-muted/30 p-4 flex flex-col">
+    <div className="flex h-screen flex-col md:flex-row">
+      <div className="hidden md:flex w-64 border-r bg-muted/30 p-4 flex-col">
         <Link href="/">
           <Button variant="ghost" className="w-full justify-start mb-4">
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -145,20 +152,69 @@ export default function DashboardConfig() {
       </div>
 
       <div className="flex-1 p-6 overflow-auto">
-        <h1 className="text-2xl font-bold mb-6">Configure Dashboard</h1>
-        
-        {widgets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-96 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground mb-4">Click a widget from the sidebar to add it to your dashboard</p>
-          </div>
-        ) : (
-          <div className="bg-muted/30 rounded-lg p-4 min-h-[600px]" ref={containerRef}>
+  <h1 className="text-2xl font-bold mb-6">
+    Configure Dashboard
+  </h1>
+  {/* MOBILE ADD WIDGET */}
+<div className="md:hidden mb-4">
+  <Sheet>
+    <SheetTrigger asChild>
+      <Button className="w-full">
+        Add Widget
+      </Button>
+    </SheetTrigger>
+
+    <SheetContent side="bottom" className="h-[70vh]">
+      <SheetHeader>
+        <SheetTitle>Add Widgets</SheetTitle>
+      </SheetHeader>
+
+      <div className="grid grid-cols-2 gap-3 mt-4">
+        {WIDGET_TYPES.map(({ type, label, icon: Icon }) => (
+          <Button
+            key={type}
+            variant="outline"
+            className="justify-start"
+            onClick={() => handleAddWidget(type)}
+          >
+            <Icon className="w-4 h-4 mr-2" />
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      <Button
+        onClick={saveToServer}
+        disabled={isLoading}
+        className="mt-4 w-full"
+      >
+        Save Configuration
+      </Button>
+    </SheetContent>
+  </Sheet>
+</div>
+
+       {widgets.length === 0 ? (
+  <div
+    ref={containerRef}
+    className="figma-grid flex items-center justify-center"
+  >
+    <p className="text-muted-foreground">
+      Click a widget from the sidebar to add it to your dashboard
+    </p>
+  </div>
+) : (
+         <div
+  ref={containerRef}
+  className="figma-grid min-h-[60vh] overflow-x-hidden"
+>
+
+
             {mounted && (
-              <GridLayout
+             <GridLayout
                 className="layout"
                 layout={layout}
-                onLayoutChange={handleLayoutChange}
-                cols={12}
+                cols ={width < 640 ? 2 : 12}
                 rowHeight={80}
                 width={width || 900}
                 isDraggable={true}
@@ -166,35 +222,58 @@ export default function DashboardConfig() {
                 margin={[16, 16]}
               >
                 {widgets.map((widget) => (
-                  <div key={widget.id} className="bg-card rounded-lg shadow-sm border overflow-hidden group">
-                    <div className="h-full flex flex-col">
-                      <div className="flex items-center justify-between p-2 border-b bg-muted/50">
-                        <span className="text-sm font-medium truncate">{widget.title}</span>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6"
-                            onClick={() => setSelectedWidget(widget)}
-                          >
-                            <Settings className="w-3 h-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 text-destructive"
-                            onClick={() => setDeleteWidgetId(widget.id)}
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm p-2">
-                        {widget.type.charAt(0).toUpperCase() + widget.type.slice(1)} Widget
-                      </div>
-                    </div>
-                  </div>
-                ))}
+  <div
+    key={widget.id}
+    className="bg-card rounded-lg shadow-sm border overflow-hidden group relative"
+  >
+    <div className="h-full flex flex-col">
+
+      {/* HEADER */}
+      <div className="flex items-center justify-between p-2 border-b bg-muted/50">
+        <span className="text-sm font-medium truncate">
+          {widget.title}
+        </span>
+
+        {/* ACTIONS */}
+        <div
+          className="
+            flex gap-1
+            opacity-100 md:opacity-0
+            md:group-hover:opacity-100
+            transition-opacity
+          "
+        >
+          {/* EDIT */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={() => setSelectedWidget(widget)}
+          >
+            <Settings className="w-4 h-4" />
+          </Button>
+
+          {/* DELETE */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-destructive"
+            onClick={() => setDeleteWidgetId(widget.id)}
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* BODY */}
+      <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm p-2">
+        {widget.type.charAt(0).toUpperCase() + widget.type.slice(1)} Widget
+      </div>
+    </div>
+  </div>
+))}
+
+
               </GridLayout>
             )}
           </div>

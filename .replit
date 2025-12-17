@@ -31,7 +31,7 @@ args = "Start application"
 
 [[workflows.workflow]]
 name = "Start application"
-author = "agent"
+author = "Mohammed Farves - CSE"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"

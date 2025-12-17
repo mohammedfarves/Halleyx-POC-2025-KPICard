@@ -1,16 +1,29 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertOrderSchema, insertCustomerSchema, insertDashboardLayoutSchema } from "@shared/schema";
+import {
+  insertCustomerSchema,
+  insertOrderSchema,
+  insertDashboardLayoutSchema,
+} from "@shared/schema";
 import { z } from "zod";
 
+const logError = (label: string, error: unknown) => {
+  console.error(
+    label,
+    error instanceof Error ? error.message : String(error)
+  );
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Customers API
-  app.get("/api/customers", async (req, res) => {
+  /* ===================== CUSTOMERS ===================== */
+
+  app.get("/api/customers", async (_req, res) => {
     try {
       const customers = await storage.getCustomers();
       res.json(customers);
     } catch (error) {
+      logError("🔥 GET CUSTOMERS ERROR:", error);
       res.status(500).json({ error: "Failed to fetch customers" });
     }
   });
@@ -21,6 +34,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const customer = await storage.createCustomer(data);
       res.json(customer);
     } catch (error) {
+      logError("🔥 CREATE CUSTOMER ERROR:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: error.errors });
       } else {
@@ -37,6 +51,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json(customer);
     } catch (error) {
+      logError("🔥 UPDATE CUSTOMER ERROR:", error);
       res.status(500).json({ error: "Failed to update customer" });
     }
   });
@@ -46,107 +61,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteCustomer(req.params.id);
       res.json({ success: true });
     } catch (error) {
+      logError("🔥 DELETE CUSTOMER ERROR:", error);
       res.status(500).json({ error: "Failed to delete customer" });
     }
   });
 
-  // Orders API
-  app.get("/api/orders", async (req, res) => {
-    try {
-      const dateFilter = req.query.dateFilter as string | undefined;
-      const orders = await storage.getOrders(dateFilter);
-      res.json(orders);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch orders" });
-    }
-  });
+  /* ===================== ORDERS ===================== */
 
-  app.get("/api/orders/:id", async (req, res) => {
-    try {
-      const order = await storage.getOrder(req.params.id);
-      if (!order) {
-        return res.status(404).json({ error: "Order not found" });
-      }
-      res.json(order);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch order" });
-    }
-  });
+app.get("/api/orders", async (req, res) => {
+  try {
+    const dateFilter = req.query.dateFilter as string | undefined;
+    const orders = await storage.getOrders(dateFilter);
+    res.json(orders);
+  } catch (error) {
+    console.error("🔥 GET ORDERS ERROR:", error);
+    res.status(500).json({ error: "Failed to fetch orders" });
+  }
+});
 
-  app.post("/api/orders", async (req, res) => {
-    try {
-      const data = insertOrderSchema.parse(req.body);
-      const order = await storage.createOrder(data);
-      res.json(order);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        res.status(400).json({ error: error.errors });
-      } else {
-        res.status(500).json({ error: "Failed to create order" });
-      }
-    }
-  });
+/* ✅ MOVE STATS ABOVE :id */
+app.get("/api/orders/stats", async (req, res) => {
+  try {
+    const dateFilter = req.query.dateFilter as string | undefined;
+    const orders = await storage.getOrders(dateFilter);
 
-  app.put("/api/orders/:id", async (req, res) => {
-    try {
-      const order = await storage.updateOrder(req.params.id, req.body);
-      if (!order) {
-        return res.status(404).json({ error: "Order not found" });
-      }
-      res.json(order);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to update order" });
-    }
-  });
+    const stats = {
+      totalOrders: orders.length,
+      totalRevenue: orders.reduce(
+        (sum, o) => sum + Number(o.totalAmount),
+        0
+      ),
+      averageOrderValue:
+        orders.length > 0
+          ? orders.reduce(
+              (sum, o) => sum + Number(o.totalAmount),
+              0
+            ) / orders.length
+          : 0,
+      totalQuantity: orders.reduce(
+        (sum, o) => sum + o.quantity,
+        0
+      ),
+    };
 
-  app.delete("/api/orders/:id", async (req, res) => {
-    try {
-      await storage.deleteOrder(req.params.id);
-      res.json({ success: true });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to delete order" });
-    }
-  });
+    res.json(stats);
+  } catch (error) {
+    console.error("🔥 ORDER STATS ERROR:", error);
+    res.status(500).json({ error: "Failed to fetch order stats" });
+  }
+});
 
-  // Orders Aggregation API for widgets
+app.get("/api/orders/:id", async (req, res) => {
+  try {
+    const order = await storage.getOrder(req.params.id);
+    if (!order) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+    res.json(order);
+  } catch (error) {
+    console.error("🔥 GET ORDER ERROR:", error);
+    res.status(500).json({ error: "Failed to fetch order" });
+  }
+});
+
+
+  /* ===================== ORDER STATS ===================== */
+
   app.get("/api/orders/stats", async (req, res) => {
     try {
       const dateFilter = req.query.dateFilter as string | undefined;
       const orders = await storage.getOrders(dateFilter);
-      
+
       const stats = {
         totalOrders: orders.length,
-        totalRevenue: orders.reduce((sum, o) => sum + parseFloat(o.totalAmount), 0),
-        averageOrderValue: orders.length > 0 
-          ? orders.reduce((sum, o) => sum + parseFloat(o.totalAmount), 0) / orders.length 
-          : 0,
-        totalQuantity: orders.reduce((sum, o) => sum + o.quantity, 0),
+        totalRevenue: orders.reduce(
+          (sum, o) => sum + Number(o.totalAmount),
+          0
+        ),
+        averageOrderValue:
+          orders.length > 0
+            ? orders.reduce(
+                (sum, o) => sum + Number(o.totalAmount),
+                0
+              ) / orders.length
+            : 0,
+        totalQuantity: orders.reduce(
+          (sum, o) => sum + o.quantity,
+          0
+        ),
         ordersByStatus: orders.reduce((acc, o) => {
           acc[o.status] = (acc[o.status] || 0) + 1;
           return acc;
         }, {} as Record<string, number>),
-        ordersByProduct: orders.reduce((acc, o) => {
-          acc[o.product] = (acc[o.product] || 0) + 1;
-          return acc;
-        }, {} as Record<string, number>),
-        revenueByProduct: orders.reduce((acc, o) => {
-          acc[o.product] = (acc[o.product] || 0) + parseFloat(o.totalAmount);
-          return acc;
-        }, {} as Record<string, number>),
       };
-      
+
       res.json(stats);
     } catch (error) {
+      logError("🔥 ORDER STATS ERROR:", error);
       res.status(500).json({ error: "Failed to fetch order stats" });
     }
   });
 
-  // Dashboard API
-  app.get("/api/dashboard/load", async (req, res) => {
+  /* ===================== DASHBOARD ===================== */
+
+  app.get("/api/dashboard/load", async (_req, res) => {
     try {
       const layout = await storage.getDashboardLayout();
       res.json(layout || { layout: [], name: "Default Dashboard" });
     } catch (error) {
+      logError("🔥 LOAD DASHBOARD ERROR:", error);
       res.status(500).json({ error: "Failed to load dashboard" });
     }
   });
@@ -157,6 +180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const layout = await storage.saveDashboardLayout(data);
       res.json(layout);
     } catch (error) {
+      logError("🔥 SAVE DASHBOARD ERROR:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: error.errors });
       } else {
