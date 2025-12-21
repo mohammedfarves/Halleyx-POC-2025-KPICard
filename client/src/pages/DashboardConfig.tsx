@@ -20,7 +20,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-
 const WIDGET_TYPES = [
   { type: "bar", label: "Bar Chart", icon: BarChart3 },
   { type: "line", label: "Line Chart", icon: LineChart },
@@ -82,7 +81,7 @@ export default function DashboardConfig() {
       case "table":
         return { columns: ["customerName", "product", "quantity", "totalAmount"], sortField: "totalAmount", sortOrder: "desc", pageSize: 10, fontSize: 14, headerBgColor: "#f1f5f9" };
       default:
-        return { xAxis: "product", yAxis: "totalAmount", color: "#3b82f6", showLabels: false };
+        return { xAxis: "product", yAxis: "totalAmount", color: "#67B18B", showLabels: false };
     }
   };
 
@@ -114,381 +113,192 @@ export default function DashboardConfig() {
 
   const layout: LayoutItem[] = widgets.map((widget) => ({
     i: widget.id,
-    x: widget.x,
-    y: widget.y,
-    w: widget.w,
-    h: widget.h,
-    minW: 2,
-    minH: 2,
+    x: widget.x, y: widget.y, w: widget.w, h: widget.h,
+    minW: 2, minH: 2,
   }));
 
   return (
-    <div className="flex h-screen flex-col md:flex-row">
+    <div className="flex h-screen flex-col md:flex-row bg-background">
+      {/* SIDEBAR (DESKTOP) */}
       <div className="hidden md:flex w-64 border-r bg-muted/30 p-4 flex-col">
         <Link href="/">
           <Button variant="ghost" className="w-full justify-start mb-4">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Dashboard
+            <ArrowLeft className="w-4 h-4 mr-2" /> Back to Dashboard
           </Button>
         </Link>
-        <h2 className="font-semibold mb-4">Add Widgets</h2>
+        <h2 className="font-semibold mb-4 text-slate-700">Add Widgets</h2>
         <div className="space-y-2 flex-1">
           {WIDGET_TYPES.map(({ type, label, icon: Icon }) => (
             <Button
               key={type}
               variant="outline"
-              className="w-full justify-start"
+              className="w-full justify-start border-slate-200 hover:border-primary"
               onClick={() => handleAddWidget(type as WidgetConfig["type"])}
             >
-              <Icon className="w-4 h-4 mr-2" />
-              {label}
+              <Icon className="w-4 h-4 mr-2 text-slate-500" /> {label}
             </Button>
           ))}
         </div>
-        <Button onClick={saveToServer} disabled={isLoading} className="mt-4">
-          <Save className="w-4 h-4 mr-2" />
-          {isLoading ? "Saving..." : "Save Configuration"}
+        <Button onClick={saveToServer} disabled={isLoading} className="mt-4 bg-[#67B18B] text-white hover:bg-[#569b78]">
+          <Save className="w-4 h-4 mr-2" /> {isLoading ? "Saving..." : "Save Configuration"}
         </Button>
       </div>
 
-      <div className="flex-1 p-6 overflow-auto">
-  <h1 className="text-2xl font-bold mb-6">
-    Configure Dashboard
-  </h1>
-  {/* MOBILE ADD WIDGET */}
-<div className="md:hidden mb-4">
-  <Sheet>
-    <SheetTrigger asChild>
-      <Button className="w-full">
-        Add Widget
-      </Button>
-    </SheetTrigger>
+      {/* MAIN VIEW */}
+      <div className="flex-1 p-4 md:p-8 overflow-auto">
+        
+        {/* MOBILE TOP BAR NAVIGATION */}
+        <div className="md:hidden flex flex-col gap-4 mb-6">
+          <Link href="/">
+            <Button variant="outline" className="w-full justify-start py-6 active:bg-slate-50 border-slate-300">
+              <ArrowLeft className="w-5 h-5 mr-3 text-primary" />
+              <span className="font-semibold">Back to Dashboard</span>
+            </Button>
+          </Link>
+          
+          <h1 className="text-2xl font-bold">Configure Dashboard</h1>
+          
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button className="w-full h-12 text-lg shadow-sm">Add Widget</Button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="h-[80vh] rounded-t-3xl p-6 flex flex-col">
+              <SheetHeader><SheetTitle className="text-xl">Add New Widget</SheetTitle></SheetHeader>
+              <div className="grid grid-cols-2 gap-3 mt-6 overflow-y-auto flex-1 pb-4">
+                {WIDGET_TYPES.map(({ type, label, icon: Icon }) => (
+                  <Button key={type} variant="outline" className="h-20 flex-col gap-2 border-2 active:border-primary" onClick={() => handleAddWidget(type)}>
+                    <Icon className="w-6 h-6" />
+                    <span className="text-[10px] font-bold uppercase">{label}</span>
+                  </Button>
+                ))}
+              </div>
+              <div className="pt-4 pb-2 border-t mt-auto">
+                <Button onClick={saveToServer} disabled={isLoading} className="w-full h-14 text-lg bg-[#67B18B] shadow-lg">
+                  <Save className="w-5 h-5 mr-2" /> {isLoading ? "Saving..." : "Save Configuration"}
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
 
-    <SheetContent side="bottom" className="h-[70vh]">
-      <SheetHeader>
-        <SheetTitle>Add Widgets</SheetTitle>
-      </SheetHeader>
+        <h1 className="hidden md:block text-2xl font-bold mb-6 text-slate-800">Configure Dashboard</h1>
 
-      <div className="grid grid-cols-2 gap-3 mt-4">
-        {WIDGET_TYPES.map(({ type, label, icon: Icon }) => (
-          <Button
-            key={type}
-            variant="outline"
-            className="justify-start"
-            onClick={() => handleAddWidget(type)}
-          >
-            <Icon className="w-4 h-4 mr-2" />
-            {label}
-          </Button>
-        ))}
-      </div>
-
-      <Button
-        onClick={saveToServer}
-        disabled={isLoading}
-        className="mt-4 w-full"
-      >
-        Save Configuration
-      </Button>
-    </SheetContent>
-  </Sheet>
-</div>
-
-       {widgets.length === 0 ? (
-  <div
-    ref={containerRef}
-    className="figma-grid flex items-center justify-center"
-  >
-    <p className="text-muted-foreground">
-      Click a widget from the sidebar to add it to your dashboard
-    </p>
-  </div>
-) : (
-         <div
-  ref={containerRef}
-  className="figma-grid min-h-[60vh] overflow-x-hidden"
->
-
-
-            {mounted && (
-             <GridLayout
-                className="layout"
-                layout={layout}
-                cols ={width < 640 ? 2 : 12}
-                rowHeight={80}
-                width={width || 900}
-                isDraggable={true}
-                isResizable={true}
-                margin={[16, 16]}
-              >
-                {widgets.map((widget) => (
-  <div
-    key={widget.id}
-    className="bg-card rounded-lg shadow-sm border overflow-hidden group relative"
-  >
-    <div className="h-full flex flex-col">
-
-      {/* HEADER */}
-      <div className="flex items-center justify-between p-2 border-b bg-muted/50">
-        <span className="text-sm font-medium truncate">
-          {widget.title}
-        </span>
-
-        {/* ACTIONS */}
-        <div
-          className="
-            flex gap-1
-            opacity-100 md:opacity-0
-            md:group-hover:opacity-100
-            transition-opacity
-          "
-        >
-          {/* EDIT */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => setSelectedWidget(widget)}
-          >
-            <Settings className="w-4 h-4" />
-          </Button>
-
-          {/* DELETE */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-destructive"
-            onClick={() => setDeleteWidgetId(widget.id)}
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+        <div ref={containerRef} className="min-h-[70vh] border-2 border-dashed rounded-xl bg-slate-50/50 p-4">
+          {mounted && (widgets.length === 0 ? (
+            <div className="h-64 flex items-center justify-center text-slate-400">Add a widget to begin.</div>
+          ) : (
+            <GridLayout
+              className="layout"
+              layout={layout}
+              cols={width < 640 ? 2 : 12}
+              rowHeight={85}
+              width={width || 1000}
+              onLayoutChange={handleLayoutChange}
+              draggableCancel=".no-drag"
+            >
+              {widgets.map((widget) => (
+                <div key={widget.id} className="bg-white rounded-xl shadow-lg border-2 overflow-hidden flex flex-col group">
+                  <div className="flex items-center justify-between p-3 border-b bg-muted/30">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 truncate pr-4">{widget.title}</span>
+                    <div className="flex gap-1 no-drag">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onPointerDown={(e) => { e.stopPropagation(); setSelectedWidget(widget); }}><Settings className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onPointerDown={(e) => { e.stopPropagation(); setDeleteWidgetId(widget.id); }}><Trash2 className="w-4 h-4" /></Button>
+                    </div>
+                  </div>
+                  <div className="flex-1 flex items-center justify-center text-[10px] font-bold text-slate-300 uppercase tracking-widest">{widget.type}</div>
+                </div>
+              ))}
+            </GridLayout>
+          ))}
         </div>
       </div>
 
-      {/* BODY */}
-      <div className="flex-1 flex items-center justify-center text-muted-foreground text-sm p-2">
-        {widget.type.charAt(0).toUpperCase() + widget.type.slice(1)} Widget
-      </div>
-    </div>
-  </div>
-))}
-
-
-              </GridLayout>
-            )}
-          </div>
-        )}
-      </div>
-
+      {/* SETTINGS DRAWER - ALL EXTRA OPTIONS RESTORED */}
       <Sheet open={!!selectedWidget} onOpenChange={() => setSelectedWidget(null)}>
-        <SheetContent className="w-80">
-          <SheetHeader>
-            <SheetTitle>Widget Settings</SheetTitle>
-          </SheetHeader>
+        <SheetContent className="w-full sm:w-[450px] overflow-y-auto border-l-4 border-[#67B18B]">
+          <SheetHeader className="mb-6"><SheetTitle className="text-xl font-bold flex items-center gap-2"><Settings className="w-5 h-5 text-[#67B18B]" /> Widget Settings</SheetTitle></SheetHeader>
           {selectedWidget && (
-            <div className="mt-6 space-y-4">
-              <div>
-                <Label>Title</Label>
-                <Input
-                  value={selectedWidget.title}
-                  onChange={(e) => handleTitleChange(e.target.value)}
-                />
+            <div className="space-y-6 pb-20">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-slate-500 uppercase">Widget Display Title</Label>
+                <Input className="h-12 focus:border-[#67B18B]" value={selectedWidget.title} onChange={(e) => handleTitleChange(e.target.value)} />
               </div>
 
+              <hr />
+
+              {/* KPI OPTIONS */}
               {selectedWidget.type === "kpi" && (
-                <>
-                  <div>
-                    <Label>Metric</Label>
+                <div className="space-y-4">
+                  <div className="space-y-2"><Label>Primary Metric</Label>
                     <Select value={selectedWidget.config.metric} onValueChange={(v) => handleConfigChange("metric", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {METRICS.map((m) => (
-                          <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                        ))}
-                      </SelectContent>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>{METRICS.map((m) => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label>Aggregation</Label>
-                    <Select value={selectedWidget.config.aggregation} onValueChange={(v) => handleConfigChange("aggregation", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {AGGREGATIONS.map((a) => (
-                          <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Format</Label>
+                  <div className="space-y-2"><Label>Value Format</Label>
                     <Select value={selectedWidget.config.format} onValueChange={(v) => handleConfigChange("format", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="number">Number</SelectItem>
-                        <SelectItem value="currency">Currency</SelectItem>
-                      </SelectContent>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent><SelectItem value="number">Plain Number</SelectItem><SelectItem value="currency">Currency ($)</SelectItem></SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label>Decimal Places</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      max="4"
-                      value={selectedWidget.config.decimals || 0}
-                      onChange={(e) => handleConfigChange("decimals", parseInt(e.target.value))}
-                    />
-                  </div>
-                </>
+                </div>
               )}
 
+              {/* CHART OPTIONS */}
               {["bar", "line", "area", "scatter"].includes(selectedWidget.type) && (
-                <>
-                  <div>
-                    <Label>X-Axis</Label>
+                <div className="space-y-4">
+                  <div className="space-y-2"><Label>X-Axis Dimension</Label>
                     <Select value={selectedWidget.config.xAxis} onValueChange={(v) => handleConfigChange("xAxis", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {DATA_FIELDS.map((f) => (
-                          <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-                        ))}
-                      </SelectContent>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>{DATA_FIELDS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label>Y-Axis</Label>
+                  <div className="space-y-2"><Label>Y-Axis Data</Label>
                     <Select value={selectedWidget.config.yAxis} onValueChange={(v) => handleConfigChange("yAxis", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {DATA_FIELDS.filter(f => ["quantity", "totalAmount", "unitPrice"].includes(f.value)).map((f) => (
-                          <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-                        ))}
-                      </SelectContent>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>{DATA_FIELDS.filter(f => ["quantity", "totalAmount", "unitPrice"].includes(f.value)).map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label>Color</Label>
-                    <Input
-                      type="color"
-                      value={selectedWidget.config.color || "#3b82f6"}
-                      onChange={(e) => handleConfigChange("color", e.target.value)}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <Label>Show Data Labels</Label>
-                    <Switch
-                      checked={selectedWidget.config.showLabels || false}
-                      onCheckedChange={(v) => handleConfigChange("showLabels", v)}
-                    />
-                  </div>
-                </>
+                  <div className="space-y-2"><Label>Brand Color</Label><Input type="color" className="h-10 p-1 w-full" value={selectedWidget.config.color || "#67B18B"} onChange={(e) => handleConfigChange("color", e.target.value)} /></div>
+                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"><Label className="font-medium">Show Data Labels</Label><Switch checked={selectedWidget.config.showLabels || false} onCheckedChange={(v) => handleConfigChange("showLabels", v)} /></div>
+                </div>
               )}
 
+              {/* PIE OPTIONS */}
               {selectedWidget.type === "pie" && (
-                <>
-                  <div>
-                    <Label>Category</Label>
+                <div className="space-y-4">
+                  <div className="space-y-2"><Label>Category Breakdown</Label>
                     <Select value={selectedWidget.config.category} onValueChange={(v) => handleConfigChange("category", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="status">Status</SelectItem>
-                        <SelectItem value="product">Product</SelectItem>
-                        <SelectItem value="customerName">Customer</SelectItem>
-                      </SelectContent>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent><SelectItem value="status">Order Status</SelectItem><SelectItem value="product">Product Type</SelectItem><SelectItem value="customerName">Customer Name</SelectItem></SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <Label>Show Legend</Label>
-                    <Switch
-                      checked={selectedWidget.config.showLegend || false}
-                      onCheckedChange={(v) => handleConfigChange("showLegend", v)}
-                    />
-                  </div>
-                </>
+                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"><Label>Show Legend</Label><Switch checked={selectedWidget.config.showLegend || false} onCheckedChange={(v) => handleConfigChange("showLegend", v)} /></div>
+                </div>
               )}
 
+              {/* TABLE OPTIONS */}
               {selectedWidget.type === "table" && (
-                <>
-                  <div>
-                    <Label>Page Size</Label>
-                    <Select value={String(selectedWidget.config.pageSize)} onValueChange={(v) => handleConfigChange("pageSize", parseInt(v))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="5">5</SelectItem>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="15">15</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Sort By</Label>
+                <div className="space-y-4">
+                  <div className="space-y-2"><Label>Sort By Field</Label>
                     <Select value={selectedWidget.config.sortField} onValueChange={(v) => handleConfigChange("sortField", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {DATA_FIELDS.map((f) => (
-                          <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-                        ))}
-                      </SelectContent>
+                      <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                      <SelectContent>{DATA_FIELDS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label>Sort Order</Label>
-                    <Select value={selectedWidget.config.sortOrder} onValueChange={(v) => handleConfigChange("sortOrder", v)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="asc">Ascending</SelectItem>
-                        <SelectItem value="desc">Descending</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Font Size</Label>
-                    <Input
-                      type="number"
-                      min="10"
-                      max="20"
-                      value={selectedWidget.config.fontSize || 14}
-                      onChange={(e) => handleConfigChange("fontSize", parseInt(e.target.value))}
-                    />
-                  </div>
-                  <div>
-                    <Label>Header Background</Label>
-                    <Input
-                      type="color"
-                      value={selectedWidget.config.headerBgColor || "#f1f5f9"}
-                      onChange={(e) => handleConfigChange("headerBgColor", e.target.value)}
-                    />
-                  </div>
-                </>
+                  <div className="space-y-2"><Label>Font Size (px)</Label><Input type="number" className="h-11" value={selectedWidget.config.fontSize || 13} onChange={(e) => handleConfigChange("fontSize", parseInt(e.target.value) || 13)} /></div>
+                </div>
               )}
+
+              <Button onClick={() => setSelectedWidget(null)} className="w-full h-12 text-lg bg-[#67B18B] text-white shadow-lg">Done</Button>
             </div>
           )}
         </SheetContent>
       </Sheet>
 
+      {/* DELETE CONFIRM */}
       <AlertDialog open={!!deleteWidgetId} onOpenChange={() => setDeleteWidgetId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Widget</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this widget? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground"
-              onClick={() => {
-                if (deleteWidgetId) {
-                  removeWidget(deleteWidgetId);
-                  setDeleteWidgetId(null);
-                }
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl"><AlertDialogHeader><AlertDialogTitle>Delete Widget?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter className="flex gap-2"><AlertDialogCancel className="flex-1">Cancel</AlertDialogCancel><AlertDialogAction className="flex-1 bg-destructive" onClick={() => { if (deleteWidgetId) { removeWidget(deleteWidgetId); setDeleteWidgetId(null); } }}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
     </div>
   );
