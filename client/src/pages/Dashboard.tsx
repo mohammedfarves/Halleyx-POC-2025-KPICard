@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useDashboard } from "@/context/DashboardContext";
 import DashboardNavbar from "@/components/DashboardNavbar";
@@ -27,20 +27,36 @@ const DATE_FILTERS = [
 
 export default function Dashboard() {
   const {
-    widgets,
+    widgets = [],
     loadFromServer,
     dateFilter,
     setDateFilter,
     isLoading,
   } = useDashboard();
 
+  // measureBeforeMount helps Recharts calculate correctly on first load
   const { width, containerRef, mounted } = useContainerWidth({
-    measureBeforeMount: false,
+    measureBeforeMount: true,
   });
 
+  const [isReady, setIsReady] = useState(false);
+
   useEffect(() => {
-    loadFromServer();
+    if (loadFromServer) {
+      loadFromServer();
+    }
   }, [loadFromServer]);
+
+  // This trigger fixes the "broken until tab switch" bug
+  useEffect(() => {
+    if (mounted && width > 0) {
+      const timer = setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+        setIsReady(true);
+      }, 300); 
+      return () => clearTimeout(timer);
+    }
+  }, [mounted, width]);
 
   const layout = widgets.map((w) => ({
     i: w.id,
@@ -52,13 +68,10 @@ export default function Dashboard() {
   }));
 
   return (
-    <>
-      {/* ✅ NAVBAR */}
+    <div className="min-h-screen bg-background">
       <DashboardNavbar />
 
-      {/* ✅ PAGE CONTENT */}
       <div className="p-4 sm:p-6">
-        {/* HEADER */}
         <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-xl font-bold flex items-center gap-2">
             <LayoutDashboard className="w-5 h-5" />
@@ -88,38 +101,28 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* BODY */}
         {isLoading ? (
           <div className="flex items-center justify-center h-64 text-muted-foreground">
             Loading dashboard...
-          </div>
-        ) : widgets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground mb-4">
-              No widgets configured
-            </p>
-            <Link href="/configure">
-              <Button>
-                <Settings className="w-4 h-4 mr-2" />
-                Configure Dashboard
-              </Button>
-            </Link>
           </div>
         ) : (
           <div
             ref={containerRef}
             className="bg-muted/30 rounded-lg p-3 sm:p-4 min-h-[500px]"
           >
-            {mounted && (
+            {/* key change ensures a fresh render once mobile width is stable */}
+            {mounted && width > 0 ? (
               <ResponsiveGridLayout
+                key={`${width}-${isReady}`} 
                 layouts={{
                   lg: layout,
                   md: layout,
                   sm: layout,
                   xs: layout,
+                  xxs: layout,
                 }}
-                breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480 }}
-                cols={{ lg: 12, md: 8, sm: 4, xs: 2 }}
+                breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
+                cols={{ lg: 12, md: 10, sm: 6, xs: 4, xxs: 2 }}
                 rowHeight={90}
                 width={width}
                 isDraggable={false}
@@ -129,19 +132,20 @@ export default function Dashboard() {
                 {widgets.map((widget) => (
                   <div
                     key={widget.id}
-                    className="bg-card border rounded-lg overflow-hidden"
+                    className="bg-card border rounded-lg overflow-hidden flex flex-col"
                   >
-                    <WidgetRenderer
-                      widget={widget}
-                      dateFilter={dateFilter}
-                    />
+                    <WidgetRenderer widget={widget} dateFilter={dateFilter} />
                   </div>
                 ))}
               </ResponsiveGridLayout>
+            ) : (
+              <div className="flex items-center justify-center h-64 text-muted-foreground">
+                Initializing layout...
+              </div>
             )}
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }
