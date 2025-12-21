@@ -2,6 +2,9 @@ import { Link, useLocation } from "wouter";
 import { LayoutDashboard, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+// Import as a standard file path
+import MyLogoUrl from "./halleyx-logo-line-black.05c516d1.svg"; 
+
 export default function DashboardNavbar() {
   const [location] = useLocation();
 
@@ -12,12 +15,27 @@ export default function DashboardNavbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background">
-      <div className="flex items-center justify-between px-4 h-14">
-        <div className="flex items-center gap-2 font-semibold">
-          <LayoutDashboard className="w-5 h-5" />
-          <span className="hidden sm:inline">Dashboard Builder</span>
+      <div className="flex items-center justify-between px-4 h-16"> {/* Increased header height from h-14 to h-16 */}
+        
+        {/* LOGO SECTION */}
+        <div className="flex items-center gap-3 font-semibold">
+          <Link href="/" className="flex items-center gap-3">
+            {/* Increased size to w-12 h-12 (48px). 
+                Adjust to w-10 (40px) or w-14 (56px) based on your preference. 
+            */}
+            <img 
+              src={MyLogoUrl} 
+              alt="Logo" 
+              className="w-12 h-12 object-contain" 
+              style={{ minWidth: '118px' }} 
+            />
+            <span className="hidden sm:inline text-foreground font-bold text-xl tracking-tight">
+            
+            </span>
+          </Link>
         </div>
 
+        {/* NAVIGATION LINKS */}
         <nav className="flex gap-2">
           <Link href="/">
             <Button
