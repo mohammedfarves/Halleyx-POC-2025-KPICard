@@ -16,6 +16,7 @@ const logError = (label: string, error: unknown) => {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
   /* ===================== CUSTOMERS ===================== */
 
   app.get("/api/customers", async (_req, res) => {
@@ -68,71 +69,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   /* ===================== ORDERS ===================== */
 
-app.get("/api/orders", async (req, res) => {
-  try {
-    const dateFilter = req.query.dateFilter as string | undefined;
-    const orders = await storage.getOrders(dateFilter);
-    res.json(orders);
-  } catch (error) {
-    console.error("🔥 GET ORDERS ERROR:", error);
-    res.status(500).json({ error: "Failed to fetch orders" });
-  }
-});
-
-/* ✅ MOVE STATS ABOVE :id */
-app.get("/api/orders/stats", async (req, res) => {
-  try {
-    const dateFilter = req.query.dateFilter as string | undefined;
-    const orders = await storage.getOrders(dateFilter);
-
-    const stats = {
-      totalOrders: orders.length,
-      totalRevenue: orders.reduce(
-        (sum, o) => sum + Number(o.totalAmount),
-        0
-      ),
-      averageOrderValue:
-        orders.length > 0
-          ? orders.reduce(
-              (sum, o) => sum + Number(o.totalAmount),
-              0
-            ) / orders.length
-          : 0,
-      totalQuantity: orders.reduce(
-        (sum, o) => sum + o.quantity,
-        0
-      ),
-    };
-
-    res.json(stats);
-  } catch (error) {
-    console.error("🔥 ORDER STATS ERROR:", error);
-    res.status(500).json({ error: "Failed to fetch order stats" });
-  }
-});
-  // ... existing routes ...
-
-  // Keep-Alive endpoint
-app.get("/api/ping", (_req, res) => {
-    res.json({ status: "active", timestamp: new Date().toISOString() });
+  app.get("/api/orders", async (req, res) => {
+    try {
+      const dateFilter = req.query.dateFilter as string | undefined;
+      const orders = await storage.getOrders(dateFilter);
+      res.json(orders);
+    } catch (error) {
+      logError("🔥 GET ORDERS ERROR:", error);
+      res.status(500).json({ error: "Failed to fetch orders" });
+    }
   });
 
-app.get("/api/orders/:id", async (req, res) => {
-  try {
-    const order = await storage.getOrder(req.params.id);
-    if (!order) {
-      return res.status(404).json({ error: "Order not found" });
-    }
-    res.json(order);
-  } catch (error) {
-    console.error("🔥 GET ORDER ERROR:", error);
-    res.status(500).json({ error: "Failed to fetch order" });
-  }
-});
-
-
-  /* ===================== ORDER STATS ===================== */
-
+  // GET stats for dashboard/cards
   app.get("/api/orders/stats", async (req, res) => {
     try {
       const dateFilter = req.query.dateFilter as string | undefined;
@@ -140,21 +88,11 @@ app.get("/api/orders/:id", async (req, res) => {
 
       const stats = {
         totalOrders: orders.length,
-        totalRevenue: orders.reduce(
-          (sum, o) => sum + Number(o.totalAmount),
-          0
-        ),
-        averageOrderValue:
-          orders.length > 0
-            ? orders.reduce(
-                (sum, o) => sum + Number(o.totalAmount),
-                0
-              ) / orders.length
-            : 0,
-        totalQuantity: orders.reduce(
-          (sum, o) => sum + o.quantity,
-          0
-        ),
+        totalRevenue: orders.reduce((sum, o) => sum + Number(o.totalAmount), 0),
+        averageOrderValue: orders.length > 0
+          ? orders.reduce((sum, o) => sum + Number(o.totalAmount), 0) / orders.length
+          : 0,
+        totalQuantity: orders.reduce((sum, o) => sum + o.quantity, 0),
         ordersByStatus: orders.reduce((acc, o) => {
           acc[o.status] = (acc[o.status] || 0) + 1;
           return acc;
@@ -165,6 +103,58 @@ app.get("/api/orders/:id", async (req, res) => {
     } catch (error) {
       logError("🔥 ORDER STATS ERROR:", error);
       res.status(500).json({ error: "Failed to fetch order stats" });
+    }
+  });
+
+  // GET single order
+  app.get("/api/orders/:id", async (req, res) => {
+    try {
+      const order = await storage.getOrder(req.params.id);
+      if (!order) return res.status(404).json({ error: "Order not found" });
+      res.json(order);
+    } catch (error) {
+      logError("🔥 GET ORDER ERROR:", error);
+      res.status(500).json({ error: "Failed to fetch order" });
+    }
+  });
+
+  // CREATE order (POST)
+  app.post("/api/orders", async (req, res) => {
+    try {
+      const data = insertOrderSchema.parse(req.body);
+      const order = await storage.createOrder(data);
+      res.status(201).json(order);
+    } catch (error) {
+      logError("🔥 CREATE ORDER ERROR:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create order" });
+      }
+    }
+  });
+
+  // UPDATE order (PUT)
+  app.put("/api/orders/:id", async (req, res) => {
+    try {
+      const order = await storage.updateOrder(req.params.id, req.body);
+      if (!order) return res.status(404).json({ error: "Order not found" });
+      res.json(order);
+    } catch (error) {
+      logError("🔥 UPDATE ORDER ERROR:", error);
+      res.status(500).json({ error: "Failed to update order" });
+    }
+  });
+
+  // DELETE order (DELETE)
+  app.delete("/api/orders/:id", async (req, res) => {
+    try {
+      const success = await storage.deleteOrder(req.params.id);
+      if (!success) return res.status(404).json({ error: "Order not found" });
+      res.json({ success: true });
+    } catch (error) {
+      logError("🔥 DELETE ORDER ERROR:", error);
+      res.status(500).json({ error: "Failed to delete order" });
     }
   });
 
@@ -193,6 +183,12 @@ app.get("/api/orders/:id", async (req, res) => {
         res.status(500).json({ error: "Failed to save dashboard" });
       }
     }
+  });
+
+  /* ===================== UTILS ===================== */
+
+  app.get("/api/ping", (_req, res) => {
+    res.json({ status: "active", timestamp: new Date().toISOString() });
   });
 
   const httpServer = createServer(app);
