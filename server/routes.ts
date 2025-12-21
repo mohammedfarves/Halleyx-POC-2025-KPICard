@@ -110,6 +110,12 @@ app.get("/api/orders/stats", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch order stats" });
   }
 });
+  // ... existing routes ...
+
+  // Keep-Alive endpoint
+app.get("/api/ping", (_req, res) => {
+    res.json({ status: "active", timestamp: new Date().toISOString() });
+  });
 
 app.get("/api/orders/:id", async (req, res) => {
   try {
