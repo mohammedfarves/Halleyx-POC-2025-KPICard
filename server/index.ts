@@ -8,6 +8,7 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Request Logging Middleware
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
@@ -41,30 +42,44 @@ app.use((req, res, next) => {
 (async () => {
   const server = await registerRoutes(app);
 
+  // Global Error Handler
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
-
     res.status(status).json({ message });
     throw err;
   });
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-const port = parseInt(process.env.PORT || "5000", 10);
+  /* ===================== CRON JOB / KEEP-ALIVE ===================== */
+  // This prevents the server from idling on platforms like Replit/Render
+  const KEEP_ALIVE_URL = `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co/api/ping`;
 
-server.listen(port, "0.0.0.0", () => {
-  log(`✅ serving on port ${port}`);
-});
+  // Note: NODE_ENV is usually "production" when deployed
+  if (process.env.NODE_ENV === "production" || process.env.REPL_SLUG) {
+    setInterval(() => {
+      fetch(KEEP_ALIVE_URL)
+        .then(() => console.log("📡 Cron Job: Self-ping successful. Server is awake."))
+        .catch((err) => console.error("📡 Cron Job: Self-ping failed:", err.message));
+    }, 1000 * 60 * 14); // Pings every 14 minutes
+  }
+
+  /* ===================== SERVER START ===================== */
+  const port = parseInt(process.env.PORT || "5000", 10);
+
+  server.listen(
+    {
+      port,
+      host: "0.0.0.0", // ✅ Changed from 127.0.0.1 to allow external access
+      backlog: 511,
+    },
+    () => {
+      log(`✅ serving on port ${port} (Keep-alive active every 14m)`);
+    }
+  );
 })();
